@@ -17,6 +17,10 @@ npm run dev
 
 Open http://localhost:3000. No environment variables or external accounts are needed for this slice. `npm run lint` checks the code and `npm run build` makes a production build. Use `npm start` after building.
 
+## Static assets
+
+Place website images in `public/images/` and icons in `public/icons/`. Reference them from the site with root-relative paths, without the `public` prefix (for example, `/images/alliance-banner.webp` or `/icons/discord.svg`). Prefer WebP or AVIF for photos and SVG for icons.
+
 | Route | Current behavior |
 | --- | --- |
 | `/` | Public home |
