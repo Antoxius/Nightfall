@@ -4,6 +4,7 @@ import "./globals.css";
 export const metadata = {
   title: "NTFL – Nightfall Alliance HQ",
   description: "A home for the Nightfall alliance.",
+  icons: { icon: "/icons/NTFL-favicon.ico" },
 };
 
 const navigation = [

@@ -21,6 +21,8 @@ Open http://localhost:3000. No environment variables or external accounts are ne
 
 Place website images in `public/images/` and icons in `public/icons/`. Reference them from the site with root-relative paths, without the `public` prefix (for example, `/images/alliance-banner.webp` or `/icons/discord.svg`). Prefer WebP or AVIF for photos and SVG for icons.
 
+The shared background uses `public/images/NTFL-BG.jpg`, and the browser icon uses `public/icons/NTFL-favicon.ico`.
+
 | Route | Current behavior |
 | --- | --- |
 | `/` | Public home |
