@@ -1,10 +1,15 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ResultTable from "@/components/ResultTable";
+import { getAccess } from "@/lib/access";
 import { authConfig } from "@/lib/auth";
 import { atlantisTools, eventTypes, sampleResults } from "@/lib/fixtures";
 
-const trustCopy = "You’ll sign in on Discord’s own website. Discord shares your basic profile and email for sign-in. Nightfall never receives your Discord password, can’t read your messages, and can’t post as you. Signing in does not grant member or staff access in this preview.";
+const trustCopy = "You’ll sign in on Discord’s own website. Discord shares your basic profile and email for sign-in. Nightfall never receives your Discord password, can’t read your messages, and can’t post as you. Signing in alone does not grant member or staff access.";
+
+export const dynamic = "force-dynamic";
+
+const memberSections = new Set(["dashboard", "events", "results", "tools", "leader", "owner"]);
 
 function Heading({ eyebrow, title, description, children }) {
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{children}</div>;
@@ -19,8 +24,8 @@ function Dashboard() {
       <div className="card stat"><span className="stat-label">Your participation</span><span className="stat-icon">✧</span><span className="stat-value">—</span><small>Roster linking not connected</small></div>
     </div>
     <div className="dashboard-grid">
-      <section><div className="section-heading"><h2>Upcoming events</h2><Link href="/events">View events →</Link></div><div className="card empty"><div className="empty-symbol">▦</div><h3>No confirmed events yet</h3><p>When an event is confirmed, it will appear here. No schedule has been connected.</p></div></section>
-      <section><div className="section-heading"><h2>Latest results</h2><Link href="/results">View all →</Link></div><div className="card panel">{sampleResults.map((row) => <div className="result-row" key={row.event}><span className="result-badge">✦</span><span className="result-name">{row.event}<small>{row.date} · Example</small></span><span className="result-score">{row.score}<small>{row.status}</small></span></div>)}</div></section>
+      <section><div className="section-heading"><h2>Upcoming events</h2><Link href="/events" prefetch={false}>View events →</Link></div><div className="card empty"><div className="empty-symbol">▦</div><h3>No confirmed events yet</h3><p>When an event is confirmed, it will appear here. No schedule has been connected.</p></div></section>
+      <section><div className="section-heading"><h2>Latest results</h2><Link href="/results" prefetch={false}>View all →</Link></div><div className="card panel">{sampleResults.map((row) => <div className="result-row" key={row.event}><span className="result-badge">✦</span><span className="result-name">{row.event}<small>{row.date} · Example</small></span><span className="result-score">{row.score}<small>{row.status}</small></span></div>)}</div></section>
     </div>
     <section className="wide-section"><div className="section-heading"><h2>Your participation</h2><span className="subtle">PERSONAL HISTORY</span></div><div className="card empty"><h3>Your history belongs here</h3><p>Personal history will be available after secure sign-in and roster linking are implemented.</p></div></section>
   </>;
@@ -28,7 +33,7 @@ function Dashboard() {
 
 function Auth({ signup, error }) {
   const configured = Boolean(authConfig());
-  return <div className="card auth-card"><div className="eyebrow">NTFL · NIGHTFALL</div><h1>{signup ? "Join the alliance." : "Welcome back."}</h1><p>Sign in with Discord to try the public preview. Access requests and member features are not available yet.</p>{error && <p role="alert">Sign-in or sign-out could not be completed. Please try again.</p>}<form action="/auth/start" method="post"><button className="button primary" disabled={!configured}>Continue with Discord</button></form>{!configured && <p>Discord sign-in is not configured for this deployment.</p>}<div className="trust-copy">{trustCopy}</div></div>;
+  return <div className="card auth-card"><div className="eyebrow">NTFL · NIGHTFALL</div><h1>{signup ? "Join the alliance." : "Welcome back."}</h1><p>Sign in with Discord. New accounts can request access, which must be approved by an owner.</p>{error && <p role="alert">Sign-in or sign-out could not be completed. Please try again.</p>}<form action="/auth/start" method="post"><button className="button primary" disabled={!configured}>Continue with Discord</button></form>{!configured && <p>Discord sign-in is not configured for this deployment.</p>}<div className="trust-copy">{trustCopy}</div></div>;
 }
 
 function Events() {
@@ -49,6 +54,14 @@ function Staff({ owner }) {
 
 export default async function SectionPage({ params, searchParams }) {
   const { section } = await params;
+  if (memberSections.has(section)) {
+    const access = await getAccess();
+    if (access.state === "signed-out") redirect("/login");
+    if (access.state === "unavailable") {
+      return <div className="card notice-card"><h1>Access unavailable</h1><p role="alert">Your access could not be verified. Please try again later.</p></div>;
+    }
+    if (access.state !== "approved") redirect("/access");
+  }
   switch (section) {
     case "dashboard": return <Dashboard />;
     case "login": return <Auth signup={false} error={(await searchParams).error} />;

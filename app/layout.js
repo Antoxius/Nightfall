@@ -38,19 +38,19 @@ export default async function RootLayout({ children }) {
             <Link href="/" className="brand"><span className="brand-mark">N<span>✦</span></span><span>NTFL <small>NIGHTFALL</small></span></Link>
             <div className="side-label">ALLIANCE HQ</div>
             <nav aria-label="Main navigation">
-              {navigation.map(([href, icon, label]) => <Link key={href} href={href}><span aria-hidden="true">{icon}</span>{label}</Link>)}
+              {navigation.map(([href, icon, label]) => <Link key={href} href={href} prefetch={false}><span aria-hidden="true">{icon}</span>{label}</Link>)}
             </nav>
             <div className="side-label side-label-spaced">THE ALLIANCE</div>
             <nav aria-label="Alliance information">
-              <Link href="/leader"><span aria-hidden="true">♢</span>Leader area</Link>
-              <Link href="/owner"><span aria-hidden="true">♧</span>Owner area</Link>
+              <Link href="/leader" prefetch={false}><span aria-hidden="true">♢</span>Leader area</Link>
+              <Link href="/owner" prefetch={false}><span aria-hidden="true">♧</span>Owner area</Link>
             </nav>
             <div className="sidebar-bottom"><span className="mini-mark">N</span><span>Nightfall HQ<small>Preview build</small></span><span className="sidebar-more">···</span></div>
           </aside>
           <div className="main-shell">
             <header className="topbar"><Link href="/" className="mobile-brand">✦ NTFL <span>NIGHTFALL</span></Link><span className="topbar-title">ALLIANCE HEADQUARTERS <span>/</span> NIGHTFALL</span><div className="topbar-right"><span className="preview-pill"><span className="dot" /> PREVIEW MODE</span>{authError ? <span>Sign-in unavailable</span> : signedIn ? <form action="/auth/signout" method="post"><button className="signout-button">Sign out</button></form> : <Link href="/login">Sign in <span aria-hidden="true">↗</span></Link>}</div></header>
-            <nav className="mobile-nav" aria-label="Mobile navigation">{navigation.map(([href, , label]) => <Link key={href} href={href}>{label}</Link>)}<Link href="/leader">Staff</Link></nav>
-            <div className="preview-notice">Public preview only · No real member data or access controls are connected.</div>
+            <nav className="mobile-nav" aria-label="Mobile navigation">{navigation.map(([href, , label]) => <Link key={href} href={href} prefetch={false}>{label}</Link>)}<Link href="/leader" prefetch={false}>Staff</Link></nav>
+            <div className="preview-notice">Preview only · Member pages require approval and contain fictional data.</div>
             <main>{children}</main>
             <footer><span>NTFL <b>✦</b> NIGHTFALL</span><span>Built for the alliance, by the alliance.</span><span>PRIVATE ALLIANCE HQ</span></footer>
           </div>
