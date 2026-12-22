@@ -19,6 +19,12 @@ npm run dev
 
 Open http://localhost:3000. Without environment variables the home page works, but sign-in and member pages remain unavailable. `npm run lint` checks the code and `npm run build` makes a production build. Use `npm start` after building.
 
+### Security checks
+
+The CodeQL workflow analyzes JavaScript on changes to `main`, pull requests to `main`, and weekly. The security-tests workflow checks production dependency advisories and runs application and disposable PostgreSQL authorization tests. These checks do not replace server-side authorization, database row-level security, or real-session staging tests. Update the pinned GitHub Actions regularly.
+
+Before enabling the CodeQL workflow, check **Settings > Advanced Security > CodeQL analysis**. If GitHub's default CodeQL setup is enabled, keep it and remove the separate CodeQL workflow, or deliberately switch to advanced setup; do not run both. Workflows take effect after they are merged into the relevant branch and require GitHub Actions and code scanning to be available. Review results in GitHub's Security and Actions tabs.
+
 ### Discord sign-in configuration
 
 Configure Discord as a provider in Supabase using its [Discord guide](https://supabase.com/docs/guides/auth/social-login/auth-discord). In Discord, add the Supabase provider callback (`https://<project-ref>.supabase.co/auth/v1/callback`) as a redirect. In Supabase URL Configuration, set the site URL to the deployment origin and allow that origin's `/auth/callback`; add `http://localhost:3000/auth/callback` if testing locally.

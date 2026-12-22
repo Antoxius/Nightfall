@@ -1,0 +1,50 @@
+name: Security tests
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  authorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check production dependency advisories
+        run: npm audit --omit=dev --audit-level=high
+      - name: Test application authorization
+        run: node --experimental-vm-modules --test tests/*-offline.test.mjs
+      - name: Test database authorization
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --detach --network none --name nightfall-rls-test \
+            -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          trap 'docker stop nightfall-rls-test >/dev/null' EXIT
+          for attempt in {1..30}; do
+            if docker exec nightfall-rls-test pg_isready -q -U postgres; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec nightfall-rls-test pg_isready -q -U postgres
+          docker exec nightfall-rls-test createdb -U postgres nightfall_rls_test
+          docker cp db/access-requests.sql nightfall-rls-test:/tmp/nightfall-access-requests.sql
+          docker exec -i -e PGOPTIONS='-c nightfall.disposable_test=yes' \
+            nightfall-rls-test psql -U postgres -d nightfall_rls_test < tests/access-requests-rls.sql
+          if [[ -f db/owner-approvals.sql || -f tests/owner-rls.sql ]]; then
+            test -f db/owner-approvals.sql && test -f tests/owner-rls.sql
+            docker cp db/owner-approvals.sql nightfall-rls-test:/tmp/nightfall-owner-approvals.sql
+            docker exec -i -e PGOPTIONS='-c nightfall.disposable_test=yes' \
+              nightfall-rls-test psql -U postgres -d nightfall_rls_test < tests/owner-rls.sql
+          fi
