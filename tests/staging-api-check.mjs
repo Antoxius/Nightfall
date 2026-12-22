@@ -60,6 +60,20 @@ test("staging API enforces access-request permissions for real sessions", async 
   const other = await a.from("access_requests").select("user_id").eq("user_id", idB);
   assert.ok(!other.error, "Cross-user read failed unexpectedly");
   assert.equal(other.data.length, 0, "Another user's request must not be visible");
-  denied(await a.from("access_requests").update({ status: "approved" }).eq("user_id", idA), "Updating a request");
+  if (process.env.NIGHTFALL_TEST_OWNER_POLICY === "yes") {
+    const ownerRecord = await a.from("site_owner").select("user_id");
+    assert.ok(!ownerRecord.error, "Could not check the owner policy");
+    assert.equal(ownerRecord.data.length, 0, "A non-owner must not see the owner account");
+    const ownerAuthorization = await a.rpc("is_verified_owner");
+    assert.ok(!ownerAuthorization.error, "Could not check owner authorization");
+    assert.equal(ownerAuthorization.data, false, "A non-owner must not have owner access");
+    denied(await a.from("site_owner").insert({ user_id: idA, discord_id: "not-an-owner" }), "Assigning an owner");
+  }
+  const update = await a.from("access_requests").update({ status: "approved" }).eq("user_id", idA).select("user_id");
+  if (update.error) denied(update, "Updating a request");
+  else assert.equal(update.data.length, 0, "Updating a request must not affect any rows");
+  const unchanged = await a.from("access_requests").select("status").eq("user_id", idA).single();
+  assert.ok(!unchanged.error, "Could not verify the request status");
+  assert.equal(unchanged.data.status, "pending");
   denied(await a.from("access_requests").delete().eq("user_id", idA), "Deleting a request");
 });

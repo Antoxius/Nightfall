@@ -2,7 +2,7 @@
 
 ## Status: synthetic preview only
 
-This is a **synthetic preview**, not a working private member portal. The pages contain only fictional, hard-coded examples. Discord sign-in and owner-approved member-page access are live, but signing in alone does not grant access. There is no roster database, staff authorization or MFA, Sheets connection, OCR, upload, export, or real member data. Do **not** enter real roster or participation data or treat the preview as a private data system. No live Sheets writes are enabled.
+This is a **synthetic preview**, not a working private member portal. The pages contain only fictional, hard-coded examples. Discord sign-in and owner-approved member-page access are live, but signing in alone does not grant access. There is no roster database, leader access, Sheets connection, OCR, upload, export, or real member data. Do **not** enter real roster or participation data or treat the preview as a private data system. No live Sheets writes are enabled.
 
 The access-request SQL passed isolated PostgreSQL checks and staging Supabase tests with both simulated claims and real signed-in sessions. The production migration and deployment are complete; live sign-in, approval, suspension, and restored access were verified.
 
@@ -42,7 +42,31 @@ docker exec -i -e PGOPTIONS='-c nightfall.disposable_test=yes' nightfall-rls-tes
 docker stop nightfall-rls-test
 ```
 
-A member signs in with Discord, submits the request on `/access`, and shares the displayed request ID with the owner. In the Supabase dashboard, the owner must verify the matching Auth user UUID and its Discord-linked identity against the member through a trusted channel, then change that exact row's status from `pending` to `approved` in `access_requests`. Use `rejected` to reject or `suspended` to revoke access. Protect the Supabase dashboard with MFA and never share its credentials or a service-role key. The app checks the status on each protected server request; it cannot erase information already delivered to a browser.
+A member signs in with Discord, submits the request on `/access`, and shares the displayed request ID with the owner. Until the owner dashboard is rolled out, the owner verifies the matching Auth user UUID and its Discord-linked identity through a trusted channel, then changes that exact `access_requests` row from `pending` to `approved` in the Supabase dashboard. Use `rejected` to reject or `suspended` to revoke access. Protect the Supabase dashboard with MFA and never share its credentials or a service-role key. The app checks the status on each protected server request; it cannot erase information already delivered to a browser.
+
+### Owner dashboard rollout
+
+The owner dashboard and `db/owner-approvals.sql` require a separate, tested rollout. Do not apply this migration to production or deploy the dashboard until staging checks pass. The migration allows exactly one trusted owner record. RLS permits that account to read requests and decide pending requests only when its approved Discord-only account has a current OAuth and authenticator-app MFA session and exactly one verified authenticator factor. Other accounts, suspended owners, and sessions without authenticator verification cannot perform owner actions, including through the Supabase API.
+
+First apply `db/owner-approvals.sql` to the disposable staging project, then run `tests/supabase-owner-rls.sql` in its SQL Editor **before assigning an owner**. The test rolls back its synthetic users and requests. Verify the staging owner's Auth UUID and Discord identity privately, confirm the account is already approved and has no other linked identities, and assign it from the trusted SQL Editor:
+
+```sql
+insert into public.site_owner (user_id, discord_id)
+select identity.user_id, identity.provider_id
+from auth.identities as identity
+join public.access_requests as request on request.user_id = identity.user_id
+where identity.user_id = 'REPLACE_WITH_VERIFIED_OWNER_AUTH_UUID'::uuid
+  and identity.provider = 'discord'
+  and request.status = 'approved'
+  and not exists (
+    select 1 from auth.identities as other
+    where other.user_id = identity.user_id and other.id <> identity.id
+  );
+```
+
+Confirm exactly one row was inserted. Only the trusted Supabase dashboard or another privileged database administrator can change the owner record; ordinary users cannot assign or change it. Then open `/owner` with that Discord account and enroll a new authenticator-app factor. Keep the QR code, setup key, and verification codes private. Test enrollment, sign-out and a fresh MFA challenge, pending approvals and rejections, another account, missing MFA, suspension, and direct API attempts in staging before production. If the owner loses the authenticator, recover the account through the separately protected Supabase dashboard; do not disable MFA or grant a client a service-role key.
+
+Once deployed and configured, `/owner` lists pending request IDs. Verify each ID with the member through a trusted channel, then approve or reject it. These decisions cannot be changed through the site; a trusted Supabase dashboard administrator can handle corrections and suspensions.
 
 ## Static assets
 
@@ -59,13 +83,14 @@ The shared background uses `public/images/NTFL-BG.jpg`, and the browser icon use
 | `/events` | Event categories; no invented schedule |
 | `/results` | Filter fictional examples by event and game date |
 | `/tools` | Direct links to Atlantis tools |
-| `/leader`, `/owner` | Placeholders only; no staff data or actions |
+| `/leader` | Placeholder only; no staff data or actions |
+| `/owner` | Owner-only approval dashboard after the owner migration and MFA setup |
 
 Game dates in the examples are date-only strings, not timestamps. No Atlantis API, feed, or embedding has been approved or connected.
 
 ## Planned access and data
 
-These are **design goals for a private data system**. The member gate checks approval on the server, but staff roles, staff MFA and private-data policies do not exist yet. Every protected read and write must check current approval, role, and (for staff) verified MFA on the server and in Postgres RLS. A session alone must not grant access. Demotion or suspension must take effect on the next protected request. Avoid shared caches for private responses.
+These are **design goals for a private data system**. The member gate checks approval on the server. The owner dashboard requires its dedicated owner record and authenticator verification, but leader roles and private-data policies do not exist yet. Every protected read and write must check current approval, role, and (for staff) verified MFA on the server and in Postgres RLS. A session alone must not grant access. Demotion or suspension must take effect on the next protected request. Avoid shared caches for private responses.
 
 | Level | Intended access |
 | --- | --- |
@@ -81,10 +106,10 @@ The Sheet will remain the source of truth for roster and finalized participation
 
 ## Next phases and actions for the owner
 
-1. **Identity and authorization.** Extend the existing approval system with stable roster linking, deny-by-default RLS for private data, and authenticator-app MFA for staff. Add server checks for every private read and mutation; validate writes with Zod and use ordinary user sessions, not a privileged database client. Do not store Discord access tokens or log OAuth codes, credentials, or sessions.
+1. **Identity and authorization.** Extend the existing approval system with stable roster linking, deny-by-default RLS for private data, and leader roles with authenticator-app MFA. Add server checks for every private read and mutation; validate writes with Zod and use ordinary user sessions, not a privileged database client. Do not store Discord access tokens or log OAuth codes, credentials, or sessions.
    - Configure the Discord provider and exact callback URLs as described above. Keep the application separate from bots.
    - Request only the basic profile and email required for sign-in. No bot installation, server access, messages, joining, or posting. Inspect the actual staging consent screen before inviting anyone. Publish the exact trusted website URL in Nightfall's Discord.
-   - Before adding private data or staff features, test direct requests as logged-out, pending, member, leader, and owner users; test access to another member's data, staff calls without MFA, and immediate suspension/demotion using existing sessions. Staff roles and MFA are not implemented in this preview.
+   - Before adding private data or leader features, test direct requests as logged-out, pending, member, leader, and owner users; test access to another member's data, staff calls without MFA, and immediate suspension/demotion using existing sessions. Leader roles are not implemented in this preview.
 2. **Tracker.** Create a separate read-only test copy and dedicated staging credentials. Enable the Google Sheets API, grant the app identity access only to that copy, and put the document ID and credentials in server-only host secrets. Never make the Sheet public. Inventory tabs and verify headers and formula ranges with the owner before mapping. Derived and unmapped tabs stay read-only; unmapped previews are staff-only. After mapping approval, test writes on a staging copy; first-release writes must be limited to approved Event Log entries, preserving headers, formulas, dates, validation and existing data. Add durable, serialized, idempotent jobs and reconciliation for ambiguous failures and manual edits before proposing live writes. Keep production credentials and configuration separate, with writes off by default. The current app has **no Sheets adapter or writes**.
 3. **Import and results.** Add local Tesseract.js worker processing, cancellation, crop, manual/CSV entry, editable review, and explicit approval. Test overlapping pages, pinned personal ranks, accents, G/M units, partial evidence and mobile uploads. Never infer absence or exact scores from incomplete evidence. Store rule snapshots and audit changes; only a successfully synced approved result is final. Add accessible charts with table equivalents and approved PNG export. No automatic Discord posts.
 4. **Launch review.** Complete all staging checks above, including the actual Discord consent screen and Sheet retry/reconciliation tests. Share the results with the owner and get explicit approval before inviting members or enabling live writes.
