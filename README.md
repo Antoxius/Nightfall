@@ -2,9 +2,9 @@
 
 ## Status: synthetic preview only
 
-This is a **synthetic preview**, not a working private member portal. The pages contain only fictional, hard-coded examples. Discord sign-in and owner-approved member-page access are supported when configured and deployed, but signing in alone does not grant access. There is no roster database, staff authorization or MFA, Sheets connection, OCR, upload, export, or real member data. Do **not** enter real roster or participation data or treat the preview as a private data system. No live Sheets writes are enabled.
+This is a **synthetic preview**, not a working private member portal. The pages contain only fictional, hard-coded examples. Discord sign-in and owner-approved member-page access are live, but signing in alone does not grant access. There is no roster database, staff authorization or MFA, Sheets connection, OCR, upload, export, or real member data. Do **not** enter real roster or participation data or treat the preview as a private data system. No live Sheets writes are enabled.
 
-The access-request SQL passed isolated PostgreSQL checks and staging Supabase tests with both simulated claims and real signed-in sessions. The live preview must be treated as public until the production migration and deployment are complete and independently verified.
+The access-request SQL passed isolated PostgreSQL checks and staging Supabase tests with both simulated claims and real signed-in sessions. The production migration and deployment are complete; live sign-in, approval, suspension, and restored access were verified.
 
 The fallback purple palette is used because no scorecard was present in the repository. Supply an NTFL FINAL scorecard to refine the visual match.
 
@@ -29,7 +29,7 @@ Test the actual Discord consent screen and sign-in/sign-out yourself before invi
 
 ### Member approval rollout
 
-`db/access-requests.sql` is a proposed manual migration, deliberately outside the automatically deployed migrations directory. `tests/access-requests-rls.sql` checks the grants and policies on disposable PostgreSQL using simulated Supabase roles and identity claims. `tests/supabase-access-rls.sql` performs rollback-only checks in a disposable Supabase project's SQL Editor using its roles and `auth.uid()`. `tests/staging-api-check.mjs` tests access through real authenticated staging sessions using two temporary, confirmed test users. A staging run also verified Discord sign-in, requesting access, approval, rejection, suspension and signed-out behavior. Repeat these checks in staging when the schema or authorization code changes, and never run the test script against production.
+`db/access-requests.sql` is the manually applied production migration, deliberately outside the automatically deployed migrations directory. `tests/access-requests-rls.sql` checks the grants and policies on disposable PostgreSQL using simulated Supabase roles and identity claims. `tests/supabase-access-rls.sql` performs rollback-only checks in a disposable Supabase project's SQL Editor using its roles and `auth.uid()`. `tests/staging-api-check.mjs` tests access through real authenticated staging sessions using two temporary, confirmed test users. A staging run also verified Discord sign-in, requesting access, approval, rejection, suspension and signed-out behavior. Repeat these checks in staging when the schema or authorization code changes, and never run the test script against production.
 
 To repeat the isolated PostgreSQL check, start a Docker daemon and run the following from the repository root. Wait until `pg_isready` reports that the server accepts connections before continuing; use a container name that is not already in use.
 
@@ -42,7 +42,7 @@ docker exec -i -e PGOPTIONS='-c nightfall.disposable_test=yes' nightfall-rls-tes
 docker stop nightfall-rls-test
 ```
 
-After validation and a deliberate production rollout, a member signs in with Discord, submits the request on `/access`, and shares the displayed request ID with the owner. In the Supabase dashboard, the owner must verify the matching Auth user UUID and its Discord-linked identity against the member through a trusted channel, then change that exact row's status from `pending` to `approved` in `access_requests`. Use `rejected` to reject or `suspended` to revoke access. Protect the Supabase dashboard with MFA and never share its credentials or a service-role key. The app checks the status on each protected server request; it cannot erase information already delivered to a browser.
+A member signs in with Discord, submits the request on `/access`, and shares the displayed request ID with the owner. In the Supabase dashboard, the owner must verify the matching Auth user UUID and its Discord-linked identity against the member through a trusted channel, then change that exact row's status from `pending` to `approved` in `access_requests`. Use `rejected` to reject or `suspended` to revoke access. Protect the Supabase dashboard with MFA and never share its credentials or a service-role key. The app checks the status on each protected server request; it cannot erase information already delivered to a browser.
 
 ## Static assets
 
@@ -55,7 +55,7 @@ The shared background uses `public/images/NTFL-BG.jpg`, and the browser icon use
 | `/` | Public home |
 | `/signup`, `/login` | Discord sign-in when configured |
 | `/access` | Request and approval status page when the access schema is configured |
-| `/dashboard` | Fictional examples and empty event/history states; proposed member gate |
+| `/dashboard` | Fictional examples and empty event/history states; approved members only |
 | `/events` | Event categories; no invented schedule |
 | `/results` | Filter fictional examples by event and game date |
 | `/tools` | Direct links to Atlantis tools |
@@ -75,16 +75,16 @@ These are **design goals for a private data system**. The member gate checks app
 | Leader | Staff roster, event setup, imports, draft review, sync and approved export, with MFA |
 | Owner | Leader access plus approvals, role management and integration settings, with MFA |
 
-Planned tables include accounts/access requests (linked to Supabase Auth and a stable Discord ID), roster members and approved aliases (stable roster IDs), events (game dates separately from confirmed instants and server time zone), draft/review rows, published results and rule snapshots, audit entries, and durable sync jobs. Deny by default in RLS; account linking and roles are owner-controlled, never inferred from typed names or Discord roles. Do not copy email into the roster, Sheets, or analytics. The proposed access-request SQL is not an automatically applied migration and must be validated in Supabase before use.
+Planned tables include accounts/access requests (linked to Supabase Auth and a stable Discord ID), roster members and approved aliases (stable roster IDs), events (game dates separately from confirmed instants and server time zone), draft/review rows, published results and rule snapshots, audit entries, and durable sync jobs. Deny by default in RLS; account linking and roles are owner-controlled, never inferred from typed names or Discord roles. Do not copy email into the roster, Sheets, or analytics. The access-request SQL was validated in staging and manually applied in production; future changes must be validated before use.
 
 The Sheet will remain the source of truth for roster and finalized participation; Supabase will own account/roster links, aliases, drafts, event metadata, audit records, and sync jobs. Published summaries must be explicitly approved. Raw screenshots remain on the device; notes, absence lists, and individual records remain staff-only unless explicitly published.
 
 ## Next phases and actions for the owner
 
-1. **Identity and authorization.** Implement SQL migrations, deny-by-default RLS, approval and stable roster linking, and authenticator-app MFA for staff. Add server checks for every private read and mutation; validate writes with Zod and use ordinary user sessions, not a privileged database client. Do not store Discord access tokens or log OAuth codes, credentials, or sessions.
+1. **Identity and authorization.** Extend the existing approval system with stable roster linking, deny-by-default RLS for private data, and authenticator-app MFA for staff. Add server checks for every private read and mutation; validate writes with Zod and use ordinary user sessions, not a privileged database client. Do not store Discord access tokens or log OAuth codes, credentials, or sessions.
    - Configure the Discord provider and exact callback URLs as described above. Keep the application separate from bots.
    - Request only the basic profile and email required for sign-in. No bot installation, server access, messages, joining, or posting. Inspect the actual staging consent screen before inviting anyone. Publish the exact trusted website URL in Nightfall's Discord.
-   - Test direct requests as logged-out, pending, member, leader, and owner users; test access to another member's data, staff calls without MFA, and immediate suspension/demotion using existing sessions. Neither the consent screen nor these tests can be verified in this preview.
+   - Before adding private data or staff features, test direct requests as logged-out, pending, member, leader, and owner users; test access to another member's data, staff calls without MFA, and immediate suspension/demotion using existing sessions. Staff roles and MFA are not implemented in this preview.
 2. **Tracker.** Create a separate read-only test copy and dedicated staging credentials. Enable the Google Sheets API, grant the app identity access only to that copy, and put the document ID and credentials in server-only host secrets. Never make the Sheet public. Inventory tabs and verify headers and formula ranges with the owner before mapping. Derived and unmapped tabs stay read-only; unmapped previews are staff-only. After mapping approval, test writes on a staging copy; first-release writes must be limited to approved Event Log entries, preserving headers, formulas, dates, validation and existing data. Add durable, serialized, idempotent jobs and reconciliation for ambiguous failures and manual edits before proposing live writes. Keep production credentials and configuration separate, with writes off by default. The current app has **no Sheets adapter or writes**.
 3. **Import and results.** Add local Tesseract.js worker processing, cancellation, crop, manual/CSV entry, editable review, and explicit approval. Test overlapping pages, pinned personal ranks, accents, G/M units, partial evidence and mobile uploads. Never infer absence or exact scores from incomplete evidence. Store rule snapshots and audit changes; only a successfully synced approved result is final. Add accessible charts with table equivalents and approved PNG export. No automatic Discord posts.
 4. **Launch review.** Complete all staging checks above, including the actual Discord consent screen and Sheet retry/reconciliation tests. Share the results with the owner and get explicit approval before inviting members or enabling live writes.
