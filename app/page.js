@@ -7,7 +7,7 @@ export default function Home() {
       <h1>Stronger together.<br /><span>After nightfall.</span></h1>
       <p className="landing-copy">A home for the people behind the scores. Keep up with your alliance, celebrate the wins, and get ready for what comes next.</p>
       <div className="actions">
-        <Link className="button primary" href="/signup">Request access <span>↗</span></Link>
+        <Link className="button primary" href="/signup">Try Discord sign-in <span>↗</span></Link>
         <Link className="button secondary" href="/login">Member login <span>→</span></Link>
       </div>
       <div className="landing-note"><span>✦</span> One alliance. One team. <strong>NTFL – NIGHTFALL</strong></div>

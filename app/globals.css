@@ -28,6 +28,7 @@ button, input, select { font: inherit; }
 .topbar-title span { margin: 0 10px; color: #5a466c; }
 .topbar-right { display: flex; align-items: center; gap: 24px; font-size: 12px; font-weight: bold; }
 .topbar-right a span { color: var(--violet); margin-left: 5px; }
+.signout-button { color: inherit; background: none; border: 0; padding: 0; font-weight: inherit; cursor: pointer; }
 .preview-pill, .tag { border: 1px solid #49345b; background: #251930; border-radius: 4px; padding: 7px 9px; color: #d4c3e6; font-size: 9px; font-weight: 700; letter-spacing: .8px; white-space: nowrap; }
 .dot { display: inline-block; height: 6px; width: 6px; margin-right: 6px; border-radius: 50%; background: #b995f1; vertical-align: middle; }
 .preview-notice { background: #21162d; border-bottom: 2px solid var(--border); color: #d4c5e1; text-align: center; font-size: 11px; padding: 9px 16px; }
