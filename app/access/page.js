@@ -4,6 +4,8 @@ import { getAccess } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
+const supportMessage = "Please contact me directly in-game or on Discord so we can resolve your issue. - Antoxius";
+
 export default async function AccessPage({ searchParams }) {
   const access = await getAccess();
   const { error } = await searchParams;
@@ -22,8 +24,8 @@ export default async function AccessPage({ searchParams }) {
       </>}
       {access.state === "pending" && <p>Your request is pending. An owner must verify your account and approve it.</p>}
       {access.state === "approved" && <p>Your account is approved. <Link className="muted-link" href="/dashboard" prefetch={false}>Open the dashboard</Link>.</p>}
-      {access.state === "rejected" && <p>Your request was not approved. Contact the alliance owner if you need help.</p>}
-      {access.state === "suspended" && <p>Your access is suspended. Contact the alliance owner if you need help.</p>}
+      {access.state === "rejected" && <p>Your request was not approved. {supportMessage}</p>}
+      {access.state === "suspended" && <p>Your access is suspended. {supportMessage}</p>}
       {access.userId && <p>Your request ID: <code>{access.userId}</code></p>}
     </div>
   );
