@@ -9,7 +9,7 @@ const trustCopy = "You’ll sign in on Discord’s own website. Discord shares y
 
 export const dynamic = "force-dynamic";
 
-const memberSections = new Set(["dashboard", "events", "results", "tools", "leader", "owner"]);
+const memberSections = new Set(["dashboard", "events", "results", "tools", "leader"]);
 
 function Heading({ eyebrow, title, description, children }) {
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{children}</div>;
@@ -48,8 +48,8 @@ function Tools() {
   return <><Heading eyebrow="THE NIGHTFALL TOOLKIT" title="Tools & resources" description="A few useful places to plan your next move." /><div className="section-heading"><h2>Made by Atlantis</h2><span className="subtle">EXTERNAL LINKS ↗</span></div><p>These tools are created and maintained by Atlantis. Links open Atlantis directly; Nightfall does not send member data.</p><div className="tool-grid">{atlantisTools.map((tool) => <div className="card tool-card" key={tool.name}><div className="tool-type">{tool.category}</div><h3>{tool.name}</h3><p>{tool.description}</p><a href={tool.url} target="_blank" rel="noopener noreferrer">Open on Atlantis ↗</a></div>)}</div><p style={{ marginTop: 20, fontSize: 12 }}>No Atlantis data feed or embedded calculator is connected.</p></>;
 }
 
-function Staff({ owner }) {
-  return <><Heading eyebrow={owner ? "OWNER AREA" : "LEADER AREA"} title={owner ? "Alliance settings" : "Leader workspace"} description="Staff features are not connected in this preview." /><div className="card notice-card"><h2>Not available yet</h2><p style={{ marginTop: 14 }}>{owner ? "Approvals, roster linking, role management, and integration settings will require an approved owner account and verified authenticator-app MFA." : "Roster, event setup, imports, draft review, sync status, and exports will require an approved leader or owner account and verified authenticator-app MFA."}</p><p>No staff data or actions are available from this page.</p></div></>;
+function Staff() {
+  return <><Heading eyebrow="LEADER AREA" title="Leader workspace" description="Staff features are not connected in this preview." /><div className="card notice-card"><h2>Not available yet</h2><p style={{ marginTop: 14 }}>Roster, event setup, imports, draft review, sync status, and exports will require an approved leader or owner account and verified authenticator-app MFA.</p><p>No staff data or actions are available from this page.</p></div></>;
 }
 
 export default async function SectionPage({ params, searchParams }) {
@@ -69,8 +69,7 @@ export default async function SectionPage({ params, searchParams }) {
     case "events": return <Events />;
     case "results": return <Results />;
     case "tools": return <Tools />;
-    case "leader": return <Staff owner={false} />;
-    case "owner": return <Staff owner />;
+    case "leader": return <Staff />;
     default: notFound();
   }
 }

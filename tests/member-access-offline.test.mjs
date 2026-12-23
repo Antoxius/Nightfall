@@ -111,7 +111,7 @@ test("every member page fails closed, including after a revocation", async () =>
   const { state, page } = await setup();
   const render = (section) => page({ params: Promise.resolve({ section }), searchParams: Promise.resolve({}) });
   state.user = null;
-  for (const section of ["dashboard", "events", "results", "tools", "leader", "owner"]) {
+  for (const section of ["dashboard", "events", "results", "tools", "leader"]) {
     await assert.rejects(render(section), /redirect:\/login/);
   }
   state.user = { id: "verified-user", identities: [{ provider: "discord" }] };
